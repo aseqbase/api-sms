@@ -67,22 +67,23 @@ style("
         box-shadow: var(--shadow-3);
     }
 ");
+$scope = (\_::$Joint->SMS->MinimumContactLength-2).",".(\_::$Joint->SMS->MaximumContactLength-2);
 response(
     Struct::Form(
         [
             ...(\_::$Joint->SMS->SignInHeader?[__(Convert::FromDynamicString(\_::$Joint->SMS->SignInHeader))]:[]),
             Struct::HiddenInput("Target", ".form#$id"),
             Struct::Field(
-                type: "/^09\d{9}$/",
+                type: "/^09\d{{$scope}}$/",
                 key: "Contact",
                 title: "Mobile",
                 attributes: [
                     "class" => "be align left",
                     "inputmode" => "numeric",
-                    "placeholder" => "09xxxxxxxxx",
+                    "placeholder" => "09".str_repeat("x", \_::$Joint->SMS->MaximumContactLength-2),
                     "required" => true,
                     "oninput" => "
-                        if(this.value?.match(/^09\d{9}$/i)) _('.form#$id .submitbutton').removeAttr('disabled');
+                        if(this.value?.match(/^09\d{{$scope}}$/i)) _('.form#$id .submitbutton').removeAttr('disabled');
                         else _('.form#$id .submitbutton').addAttr('disabled');
                     "
                 ]

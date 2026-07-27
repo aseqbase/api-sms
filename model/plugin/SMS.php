@@ -42,6 +42,21 @@ class SMS extends \MiMFa\Library\Revise
 
     /**
      * @category Request
+     * @field string
+     */
+    public $DefaultContactCode = "+1";
+    /**
+     * @category Request
+     * @field int
+     */
+    public $MinimumContactLength = 11;
+    /**
+     * @category Request
+     * @field int
+     */
+    public $MaximumContactLength = 11;
+    /**
+     * @category Request
      * @field boolean
      */
     public $Translation = true;
@@ -74,7 +89,7 @@ class SMS extends \MiMFa\Library\Revise
      * @category Request
      * @field string
      */
-    public $TextKey = "text";
+    public $MessageKey = "message";
     /**
      * @category Request
      * @field string
@@ -85,12 +100,12 @@ class SMS extends \MiMFa\Library\Revise
      * @category Response
      * @field pairs
      */
-    public $SucceedResponse = ["RetStatus" => 1, "RecId" => "/\d+/i"];
+    public $SucceedResponse = ["retStatus" => 1, "recId" => "/\d{10,}/i"];
     /**
      * @category Response
      * @field pairs
      */
-    public $FailedResponse = ["StrRetStatus" => null, "Value" => null];
+    public $FailedResponse = ["recId" => "/-?\d{0,9}/i"];
 
     /**
      * @category Verification
@@ -206,7 +221,7 @@ class SMS extends \MiMFa\Library\Revise
 
         $contact->FromKey = $this->FromKey;
         $contact->ToKey = $this->ToKey;
-        $contact->TextKey = $this->TextKey;
+        $contact->TextKey = $this->MessageKey;
         $contact->UserNameKey = $this->UserNameKey;
         $contact->PasswordKey = $this->PasswordKey;
         $contact->CountKey = $this->CountKey;
@@ -247,7 +262,7 @@ class SMS extends \MiMFa\Library\Revise
                     )
                 );
 
-                if (is_int($result) || graphOr($result, $this->SucceedResponse))
+                if (is_int($result) || (graphOr($result, $this->SucceedResponse) && !graphOr($result, $this->FailedResponse)))
                     $res = true;
                 else
                     $res = ltrim(join(" ", loop($result, fn($v, $k) => $v === null ? __(Convert::FromDynamicString(get($result, $k), $replacements)) : Convert::FromDynamicString($v, $replacements))) . "\n" . __($this->SendingFailedMessage));
@@ -272,9 +287,13 @@ class SMS extends \MiMFa\Library\Revise
         $contact = $contact ?? \_::$User->GetValue("Contact");
         if (!$contact)
             return null;
-        $contact = preg_replace("/[^\d\+]/", "", $contact);
-        $contact = preg_replace("/(^9(?=\d{9}$))|(^\+\d{1,3}9(?=\d{9}$))|(^00\d{1,3}9(?=\d{9}$))/", "09", $contact);
-        if (strlen("$contact") < 4)
+        $scope = ($this->MinimumContactLength-2).",".($this->MaximumContactLength-2);
+        $contact = preg_replace("/[^\d\+]/", "", "$contact");
+        $contact = preg_replace("/^9(?=\d{{$scope}}$)/", $this->DefaultContactCode."9", $contact);
+        $contact = preg_replace("/^\+\d{1,3}9(?=\d{{$scope}}$)/", "09", $contact);
+        $testContact = preg_replace("/(^9(?=\d{{$scope}}$))|(^\+\d{1,3}9(?=\d{{$scope}}$))|(^00\d{1,3}9(?=\d{{$scope}}$))/", "09", $contact);
+        $l = strlen("$testContact");
+        if ($l < $this->MinimumContactLength || $l > $this->MaximumContactLength)
             return null;
         return $contact;
     }
