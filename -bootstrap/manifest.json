@@ -1,0 +1,9 @@
+{
+    "Image":"message",
+    "Name":"SMS",
+    "Description":"To have a SMS API connector",
+    "Access": 900000000,
+    "Reference": "aseqbase/api-sms",
+    "PostInstalls": [],
+    "MetaData":[]
+}
