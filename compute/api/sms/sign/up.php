@@ -3,12 +3,14 @@ use MiMFa\Library\Script;
 
 if (\_::$User->HasAccess())
     return deliverRedirect("You are logged in!", \_::$User->DashboardHandlerPath);
+
+if (!\_::$Joint->SMS->ActiveSignUp) return deliverError("Something went wrong!");
 $data = $data ?? [];
 $received = receivePost();
 $name = get($received, "Name");
 $contact = get($received, "Signature");
 $email = \_::$User->GenerateEmail(fake: true);
-if (!\_::$Joint->SMS->ValidateContact($contact)) return deliverError("Your phone is not true!");
+if (!\_::$Joint->SMS->ValidateContact($contact)) return deliverError("Your 'phone' is not true!");
 $signature = $contact ?: $email;
 $password = get($received, "Password");
 $passwordC = get($received, "PasswordConfirmation");
@@ -25,7 +27,7 @@ if (
         "Success" => Script::Convert(
             function ($signature, $contact, $password, $email, $name, $url) {
                 if (
-                    \_::$User->SignUp(
+                    \_::$User->SignInOrSignUp(
                         $signature,
                         $password,
                         email: $email,
@@ -60,4 +62,4 @@ if (
         )
     ]);
 }
-return deliverError("You can not 'create an account' by these 'username': '$signature' 'and' 'information'");
+return deliverError("You can not 'create an account' by these 'information'");

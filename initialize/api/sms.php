@@ -1,8 +1,6 @@
 <?php
 plugin("SMS");
 \_::$Joint->SMS = new MiMFa\Plugin\SMS();
-\_::$User->InHandlerPath = "/sign/in-quick";
-\_::$User->UpHandlerPath = "/sign/up-quick";
 if (\_::$User->HasAccess(\_::$User->AdminAccess) && isset(\_::$Front->AdminMenus["Administrator"])) {
     if (!isset(\_::$Front->AdminMenus["Administrator-API"]))
         \_::$Front->AdminMenus["Administrator-API"] = array(
@@ -19,4 +17,10 @@ if (\_::$User->HasAccess(\_::$User->AdminAccess) && isset(\_::$Front->AdminMenus
         "Description" => "To manage the 'SMS API account'",
         "Image" => "message"
     );
+}
+if (\_::$Joint->SMS->Active) {
+    if (\_::$Joint->SMS->ActiveSignIn)
+        \_::$User->InHandlerPath = "/sign/in-quick";
+    if (\_::$Joint->SMS->ActiveSignUp)
+        \_::$User->UpHandlerPath = "/sign/up-quick";
 }

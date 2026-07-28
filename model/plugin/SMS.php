@@ -7,6 +7,10 @@ library("Contact");
 class SMS extends \MiMFa\Library\Revise
 {
     /**
+     * @field boolean
+     */
+    public $Active = true;
+    /**
      * @category Send
      * @field url
      */
@@ -39,6 +43,12 @@ class SMS extends \MiMFa\Library\Revise
      * @options {"":"Not send", "Anyway":"Aside", "Succeed":"If SMS is sent", "Failed":"If SMS is not sent"}
      */
     public $SendEmailState = "Aside";
+    /**
+     * @category Send
+     * @field select
+     * @options {"json_encode":"JSON Encoder", "http_build_query":"HTTP Query Builder"}
+     */
+    public $SendDataConvertor = "json_encode";
 
     /**
      * @category Request
@@ -100,12 +110,12 @@ class SMS extends \MiMFa\Library\Revise
      * @category Response
      * @field pairs
      */
-    public $SucceedResponse = ["retStatus" => 1, "recId" => "/\d{10,}/i"];
+    public $SucceedResponse = ["RetStatus" => 1, "RecId" => "/\d{10,}/i"];
     /**
      * @category Response
      * @field pairs
      */
-    public $FailedResponse = ["recId" => "/-?\d{0,9}/i"];
+    public $FailedResponse = ["RecId" => "/-?\d{0,9}/i"];
 
     /**
      * @category Verification
@@ -137,7 +147,18 @@ class SMS extends \MiMFa\Library\Revise
      * @field pairs
      */
     public $VerificationAttributes = [];
+    /**
+     * @category Verification
+     * @field select
+     * @options {"json_encode":"JSON Encoder", "http_build_query":"HTTP Query Builder"}
+     */
+    public $VerificationDataConvertor = "json_encode";
 
+    /**
+     * @category SignIn
+     * @field boolean
+     */
+    public $ActiveSignIn = true;
     /**
      * @category SignIn
      * @field string
@@ -150,7 +171,12 @@ class SMS extends \MiMFa\Library\Revise
     public $SignInFooter = "Sign in means accepting our terms and policies";
 
     /**
-     * @category SignIn
+     * @category SignUp
+     * @field boolean
+     */
+    public $ActiveSignUp = true;
+    /**
+     * @category SignUp
      * @field string
      */
     public $SignUpHeader = "<h3 class='be center'>Sign Up</h3>";
@@ -164,7 +190,7 @@ class SMS extends \MiMFa\Library\Revise
      * @category Connection
      * @field url
      */
-    public $BaseAPI = "https://api.payamak-panel.com";
+    public $BaseAPI = "";
     /**
      * @category Connection
      * @field select
@@ -208,10 +234,10 @@ class SMS extends \MiMFa\Library\Revise
     public function GetMessenger($identifier = null): Contact
     {
         $contact = new Contact(
-            $identifier ?? $this->Identifier,
-            $this->BaseAPI,
-            $this->Username,
-            $this->Password
+            ($identifier ?? $this->Identifier) . "",
+            $this->BaseAPI . "",
+            $this->Username . "",
+            $this->Password . ""
         );
 
         $contact->Method = $this->Method;
@@ -235,7 +261,7 @@ class SMS extends \MiMFa\Library\Revise
      * @param mixed $replacements Replacements parameters
      * @throws \Exception If could not to send the message
      */
-    public function Send($message = null, $contact = null, $email = null, $replacements = [], $attributes = [], $identifier = null, $path = null)
+    public function Send($message = null, $contact = null, $email = null, $replacements = [], $attributes = [], $identifier = null, $path = null, $dataConvertor = null)
     {
         $contact = $this->ValidateContact($contact);
         $email = isEmail($email) ? $email : null;
@@ -253,15 +279,16 @@ class SMS extends \MiMFa\Library\Revise
         $res = false;
         try {
             if ($contact) {
+                $messenger = $this->GetMessenger($identifier);
+                $messenger->DataConvertor = $dataConvertor ?: $this->SendDataConvertor;
                 $result = Convert::FromJson(
-                    $this->GetMessenger($identifier)->Send(
-                        "$contact",
-                        $message,
-                        $path?:$this->SendPath,
+                    $messenger->Send(
+                        $contact . "",
+                        $message . "",
+                        $path ?: $this->SendPath,
                         $attributes ?: $this->SendAttributes
                     )
                 );
-
                 if (is_int($result) || (graphOr($result, $this->SucceedResponse) && !graphOr($result, $this->FailedResponse)))
                     $res = true;
                 else
@@ -287,9 +314,9 @@ class SMS extends \MiMFa\Library\Revise
         $contact = $contact ?? \_::$User->GetValue("Contact");
         if (!$contact)
             return null;
-        $scope = ($this->MinimumContactLength-2).",".($this->MaximumContactLength-2);
-        $contact = preg_replace("/[^\d\+]/", "", "$contact");
-        $contact = preg_replace("/^9(?=\d{{$scope}}$)/", $this->DefaultContactCode."9", $contact);
+        $scope = ($this->MinimumContactLength - 2) . "," . ($this->MaximumContactLength - 2);
+        $contact = preg_replace("/[^\d\+]/", "", $contact . "");
+        $contact = preg_replace("/^9(?=\d{{$scope}}$)/", $this->DefaultContactCode . "9", $contact);
         $contact = preg_replace("/^\+\d{1,3}9(?=\d{{$scope}}$)/", "09", $contact);
         $testContact = preg_replace("/(^9(?=\d{{$scope}}$))|(^\+\d{1,3}9(?=\d{{$scope}}$))|(^00\d{1,3}9(?=\d{{$scope}}$))/", "09", $contact);
         $l = strlen("$testContact");
@@ -327,8 +354,9 @@ class SMS extends \MiMFa\Library\Revise
             $contact,
             $email,
             ["{Code}" => $Code],
-            $this->VerificationAttributes ? ["Attributes" => $this->VerificationAttributes] : [],
-            path:$this->VerificationPath
+            $this->VerificationAttributes ? $this->VerificationAttributes : [],
+            path: $this->VerificationPath,
+            dataConvertor:$this->VerificationDataConvertor
         );
         if ($res === true) {
             setTimer($timeout, $timeoutKey);

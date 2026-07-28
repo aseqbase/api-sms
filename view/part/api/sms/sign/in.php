@@ -2,6 +2,8 @@
 use MiMFa\Library\Convert;
 use \MiMFa\Library\Struct;
 
+if (!\_::$Joint->SMS->ActiveSignIn) return error("Something went wrong!");
+
 $data = $data ?? [];
 if(\_::$User->HasAccess()) return part("sign/dashboard",$data);
 
@@ -91,7 +93,7 @@ response(
             Struct::SubmitButton("Receive 'Verification Code'", null, ["class" => "be wide main", "disabled"=>"disabled"]),
             ...(\_::$Joint->SMS->SignInFooter?[__(Convert::FromDynamicString(\_::$Joint->SMS->SignInFooter))]:[]),
             Struct::Box([
-                Struct::Link("'Register' by 'phone'", get($data, "SignUpPath")??"sign/up-quick"),
+                Struct::Link("'Register' by 'phone'", get($data, "SignUpPath")??"/sign/up-quick"),
                 Struct::Link("'Sign in' by `'user name' and 'password'`", get($data, "SignInPath")??"/sign/in"),
                 Struct::Link("'Register' by `'whole' 'information'`", "/sign/up")
             ], ["class" => "buttons"])

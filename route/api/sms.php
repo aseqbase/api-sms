@@ -28,8 +28,10 @@ use MiMFa\Library\Struct;
         if ($Contact && ($divClass = get($data, "Timer"))) {
             $timeBlocked = \_::$Joint->SMS->VerificationDelay($Contact, $Email);
             if (!$timeBlocked) {
-                \_::$Joint->SMS->SendVerification($Contact, $Email);
-                $timeBlocked = \_::$Joint->SMS->VerificationDelay($Contact, $Email);
+                $res = \_::$Joint->SMS->SendVerification($Contact, $Email);
+                if ($res === true)
+                    $timeBlocked = \_::$Joint->SMS->VerificationDelay($Contact, $Email);
+                else return deliverError($res);
             }
             deliver(Struct::Division(
                 Struct::Span("A key code sent to '" . join(__(" 'and' "), [...($Contact ? [$Contact] : []), ...($Email ? [$Email] : [])]) . "' successfully!", null, ["class" => "be fore green"]) . Struct::$Break .
@@ -51,6 +53,7 @@ use MiMFa\Library\Struct;
             deliverError("Something went wrong!");
     })
     ->On("/api/sms/.*")
+    ->Get(fn ()=>view("part", ["Name"=>\_::$Address->UrlRoute, ...(receive() ?? [])]))
     ->Default(fn() => compute(\_::$Address->UrlRoute, receive()))
     //->On("/api/sms")
     //->Get(fn ()=>view("part", ["Name"=>"api/sms/verification", ...(receive() ?? [])]))

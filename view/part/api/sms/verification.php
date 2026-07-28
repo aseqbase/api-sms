@@ -64,7 +64,7 @@ return modal(
         sendPatch('/api/sms/verification',{Contact:\"$Contact\", Email:\"$Email\", Timer:\"$divClass\"}, '.$divClass', (d,e)=>_('.$divClass').html(d??e));
         //_('form:has(form#$id)>:is(.field, .button, .fields, .buttons)').hide();
         handleForm('form#$id',
-        " . ($Success ? "(data,err)=>{if(data||!err){ {$Success}} }" : "null") . ",
+        " . ($Success ? "(data,err)=>{if(data||!err){ {$Success} } }" : "null") . ",
             " . ($Error ? "(data,err)=>{ {$Error} }" : "null") .
         "
         );")

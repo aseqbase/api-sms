@@ -2,6 +2,8 @@
 use MiMFa\Library\Struct;
 use MiMFa\Module\SignUpForm;
 
+if (!\_::$Joint->SMS->ActiveSignUp) return error("Something went wrong!");
+
 $data = $data ?? [];
 if (\_::$User->HasAccess())
     return part("sign/dashboard", $data);
@@ -133,7 +135,7 @@ response(
                     Struct::ResetButton() .
                     Struct::SubmitButton(value: "Sign Up", attributes: ["class" => "main"])
                 ),
-                Struct::Link($signForm->SignInLabel, get($data, "SignInPath") ?? \_::$User->InHandlerPath)
+                Struct::Link($signForm->SignInLabel, get($data, "SignInPath") ?? "/sign/in-quick")
             ],
             "/api/sms/sign/up",
             attributes: [

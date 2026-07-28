@@ -1,29 +1,29 @@
 <?php
-$data = $data??[];
+if (!\_::$Joint->SMS->ActiveSignIn) return deliverError("Something went wrong!");
 try {
-    $Contact = received("Contact") ?? "";
-    if ($Contact = preg_find("/^0?9\d{9}$/", $Contact)) {
-        $params = [
-            "Contact" => $Contact,
-            "Target" => received("Target")
-        ];
-        $isValid = compute("api/sms/pop-verification", $params);
-        if ($isValid) {
-            $signarure = \_::$User->DataTable->SelectValue("Signature", "Contact=:Contact", [":Contact" => $Contact]);
+    $data = $data ?? [];
+    $contact = get($data, "Contact") ?? "";
+    if (!\_::$Joint->SMS->ValidateContact($contact))
+        return deliverError("Your 'phone' is not true!");
+    else {
+        $signarure = \_::$User->DataTable->SelectValue("Signature", "Contact=:Contact", [":Contact" => $contact]);
+        if (!$signarure) return deliverError("Your 'phone' is incorrect!");
+        if (\_::$Joint->SMS->PopVerification($contact, get($data, "Email"), get($data, "Code"))) {
             if (
-                \_::$User->SignInOrSignUp(
-                    signature: $signarure = $signarure ?: $Contact,
-                    contact: $Contact,
-                    status: \_::$User->ActiveStatus
-                )
+                \_::$User->SignIn($signarure)
+                // \_::$User->SignInOrSignUp(
+                //     signature: $signarure = $signarure ?: $contact,
+                //     contact: $contact,
+                //     status: \_::$User->ActiveStatus
+                // )
             ) {
-                \_::$User->SignIn($signarure);
-                return load(in_array(\_::$Address->UrlResource, ["in-quick", "home", ""])?\_::$User->DashboardHandlerPath:\_::$Address->Url);
+                //\_::$User->SignIn($signarure);
+                return load(\_::$Address->Url);
             } else
                 deliverError("Something went wrong!");
-        } else return deliver(part("api/sms/verification", $params, false));
-    } else
-        compute("sign/recover", $data, origin: -2);
+        } else
+            return deliver(part("api/sms/verification", $data, false));
+    }
 } catch (\Exception $ex) {
     deliverError($ex);
 }
