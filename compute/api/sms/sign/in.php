@@ -7,7 +7,7 @@ try {
         return deliverError("Your 'phone' is not true!");
     else {
         $signarure = \_::$User->DataTable->SelectValue("Signature", "Contact=:Contact", [":Contact" => $contact]);
-        if (!$signarure) return deliverError("Your 'phone' is incorrect!");
+        if (!$signarure) return deliverError("You are not registered before!");
         if (\_::$Joint->SMS->PopVerification($contact, get($data, "Email"), get($data, "Code"))) {
             if (
                 \_::$User->SignIn($signarure)

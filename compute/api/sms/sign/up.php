@@ -35,17 +35,17 @@ if (
                         contact: $contact
                     ) !== false
                 ) {
-                    $status = \_::$User->GetValue("Status", $signature);
+                    //$status = \_::$User->GetValue("Status", $signature);
                     \_::$User->Set(["Contact" => $contact, "Status" => \_::$User->ActiveStatus], $signature);
-                    if ($status != 1)
-                        \_::$User->SignIn($signature);
+                    // if ($status != 1)
+                    //     \_::$User->SignIn($signature);
                     deliverRedirect(
                         MiMFa\Library\Struct::Success("Dear '" . \_::$User->TemporaryName . "', Your account activated successfully!"),
                         $url ?? \_::$User->DashboardHandlerPath
                     );
                 } elseif (isValid($password))
                     if ($res = \_::$User->SignIn($signature, $password)) {
-                        deliverRedirect(MiMFa\Library\Struct::Success("Your created an account before!"), $url);
+                        deliverRedirect(MiMFa\Library\Struct::Success("Your created an account before!"), \_::$User->DashboardHandlerPath);
                         return true;
                     } elseif ($res !== false) {
                         deliverRedirect(MiMFa\Library\Struct::Warning("This account is not active yet!"), \_::$User->ActiveHandlerPath . "?signature=$signature" . (\_::$Address->UrlQuery ? "&" . \_::$Address->UrlQuery : ""));
