@@ -51,7 +51,8 @@ return modal(
                         "required" => true,
                         "class" => "be align center",
                         "inputmode" => "numeric",
-                        "length" => \_::$Joint->SMS->VerificationLength
+                        "length" => \_::$Joint->SMS->VerificationLength,
+                        "onpressEnter"=>"submitForm('form#$id')"
                     ]
                 ),
                 Struct::Button("Submit", "submitForm('form#$id')", ["class" => "main"]),
@@ -67,6 +68,7 @@ return modal(
         " . ($Success ? "(data,err)=>{if(data||!err){ {$Success} } }" : "null") . ",
             " . ($Error ? "(data,err)=>{ {$Error} }" : "null") .
         "
-        );")
+        );
+        _('input[name=\"Code\"]').focus();")
     ], ["class" => "verification"])
 );

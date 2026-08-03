@@ -10,9 +10,7 @@ if (\_::$User->HasAccess())
 
 $data = compute("port/decode", receiveGet());
 $prev = pop($data, "previous");
-$nId = get($data, "NationalId");
-$nId = $nId ? preg_find("/\d+/", $nId) : null;
-$phoneOrEmail = get($data, "Phone") ?? get($data, "Email");
+$phone = get($data, "Phone");
 $name = get($data, "Name");
 
 module("SignUpForm");
@@ -28,6 +26,7 @@ if (get($data, "AllowHeader") !== false) {
     $header->Image = "user-plus";
 }
 
+$id = "_" . getId();
 response(
     Struct::Style("
         .sign-up-page{
@@ -37,7 +36,7 @@ response(
             align-items: center;
             gap: var(--size-0);
         }
-        .sign-up-page>.form{
+        .sign-up-page>.form#$id{
             font-size: var(--size-1);
             width: 700px;
             max-width: 90vmin;
@@ -52,26 +51,26 @@ response(
             box-shadow: var(--shadow-1);
             border-radius: var(--radius-2);
         }
-        .sign-up-page>.form .field{
+        .sign-up-page>.form#$id .field{
             display: grid;
         }
-        .sign-up-page>.form .field .label{
+        .sign-up-page>.form#$id .field .label{
             display: flex;
             opacity: 0.7;
             gap: var(--size-0);
         }
-        .sign-up-page>.form .field:hover .label{
+        .sign-up-page>.form#$id .field:hover .label{
             opacity: 1;
         }
-        .sign-up-page>.form .field>.input{
+        .sign-up-page>.form#$id .field>.input{
             font-size: var(--size-2);
             width: 100%;
             padding: calc(var(--size-0) / 2) var(--size-0);
         }
-        .sign-up-page>.form .section{
+        .sign-up-page>.form#$id .section{
             gap: var(--size-0);
         }
-        .sign-up-page>.form .button{
+        .sign-up-page>.form#$id .button{
             display: inline-block;
             width: fit-content;
         }
@@ -82,6 +81,7 @@ response(
                 ...($header?[$header->Handle()]:[]),
                 Struct::HiddenInput("Previous", $prev),
                 Struct::HiddenInput("Next", $prev),
+                Struct::HiddenInput("Target", ".form#$id"),
                 Struct::Field(
                     type: "text",
                     key: "Name",
@@ -94,9 +94,9 @@ response(
                 ),
                 Struct::Field(
                     type: "/^(((\+\d{1,3})|(0))9\d{9})|([A-z0-9\-\.\_]+\@([A-z0-9\-\_]+\.[A-z0-9\-\_]+)+)$/",
-                    key: "Signature",
+                    key: "Contact",
                     title: "Phone",
-                    value: $phoneOrEmail,
+                    value: $phone,
                     attributes: [
                         "required" => true,
                         "Placeholder" => "Enter your 'mobile number'",
@@ -113,7 +113,7 @@ response(
                         "Placeholder" => "Enter your password",
                         "onblur" => "
                                     if(!this.value.match({$signForm->PasswordPattern})) {
-                                        Struct.error(" . \MiMFa\Library\Script::Convert($signForm->PasswordTip) . ";
+                                        _('.form#$id').append(Struct.error(" . \MiMFa\Library\Script::Convert($signForm->PasswordTip) . "));
                                         this.value = '';
                                     }",
                         "class" => "be align left"
@@ -139,12 +139,13 @@ response(
             ],
             "/api/sms/sign/up",
             attributes: [
+                "Id" => $id,
                 "method" => "POST",
+                "interaction" => true,
                 "data-aos" => "fade-right",
                 "data-aos-offset" => "1"
             ]
         ),
         attributes: ["class" => "sign-up-page"]
-    ) .
-    Struct::Script("handleForm('.sign-up-page form');")
+    )
 );
