@@ -347,7 +347,10 @@ class SMS extends \MiMFa\Library\Revise
         $timeout = $this->VerificationTimeout;
         $timeoutKey = "send-code";
 
-        $Code = rand(pow(10, $this->VerificationLength - 1), pow(10, $this->VerificationLength) - 1);
+        // Keep the configured OTP length within the safe integer range and use a
+        // cryptographically secure generator for authentication codes.
+        $length = max(1, min(18, (int)$this->VerificationLength));
+        $Code = random_int(10 ** ($length - 1), (10 ** $length) - 1);
 
         $res = $this->Send(
             $message ?? $this->VerificationMessage,
